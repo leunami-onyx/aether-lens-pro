@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AetherLens" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/aether_black</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/aether_black</item>
+        <item name="colorPrimary">@color/aether_accent</item>
+        <item name="colorAccent">@color/aether_accent</item>
+    </style>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original gear glyph: ring, hub, eight teeth. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M12,3.2 L12,6 M12,18 L12,20.8 M3.2,12 L6,12 M18,12 L20.8,12 M5.8,5.8 L7.8,7.8 M16.2,16.2 L18.2,18.2 M18.2,5.8 L16.2,7.8 M7.8,16.2 L5.8,18.2"
+        android:strokeColor="#FFFFFF" android:strokeWidth="2.1" android:strokeLineCap="round" />
+    <path android:pathData="M12,7.6 a4.4,4.4 0 1,0 0.001,0"
+        android:strokeColor="#FFFFFF" android:strokeWidth="2" android:fillColor="#00000000" />
+    <path android:pathData="M12,10.4 a1.6,1.6 0 1,0 0.001,0" android:fillColor="#FFFFFF" />
+</vector>

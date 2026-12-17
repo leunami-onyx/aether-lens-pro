@@ -1,0 +1,31 @@
+# Gradle dan Android Studio
+.gradle/
+.kotlin/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.iml
+.idea/
+local.properties
+
+# Paket dan kunci penandatanganan, tidak pernah masuk repo
+*.apk
+*.aab
+*.keystore
+*.jks
+*.p12
+*.pfx
+key.properties
+
+# Rust
+rust/**/target/
+
+# Sistem operasi dan editor
+.DS_Store
+Thumbs.db
+*.swp
+
+# Mockup pengembangan lama, bukan aset rilis
+mockup-*

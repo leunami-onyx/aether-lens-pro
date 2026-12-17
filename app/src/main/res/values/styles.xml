@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Aether Lens Pro styles only. No inherited Lens dock, chip,
+         pill, or manual-panel styles remain. -->
+
+    <!-- Text button on a translucent grey bar (format bar, side
+         panels). Plain white text, pressed wash only. -->
+    <style name="ProBarButton" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:background">@drawable/bg_pro_pressed</item>
+        <item name="android:paddingHorizontal">4dp</item>
+        <item name="android:textColor">@color/pro_text</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <!-- Icon button in the top icon bar. Amber when selected. -->
+    <style name="ProIconButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minWidth">44dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:background">@drawable/bg_pro_pressed</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:tint">@color/pro_icon_tint</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <!-- Dark-blue dropdown list row: full width, left aligned,
+         selected row highlighted blue. -->
+    <style name="ProListRow" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:background">@drawable/bg_list_row</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:paddingHorizontal">18dp</item>
+        <item name="android:textColor">@color/pro_text</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="ProListHeader">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingHorizontal">18dp</item>
+        <item name="android:paddingTop">14dp</item>
+        <item name="android:paddingBottom">6dp</item>
+        <item name="android:textColor">@color/pro_text</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Slider rows persis Lens biasa (PanelRow,
+         PanelLabelStack, PanelStackLabel/Value,
+         PanelSlider, PanelStepButton): label/value stack
+         62dp, minus left of slider, plus right, cream
+         3dp track, white 21dp thumb. -->
+    <style name="QaRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+
+    <style name="QaLabelStack">
+        <item name="android:layout_width">62dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="QaLabel">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textColor">@color/pro_text_dim</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.12</item>
+    </style>
+
+    <style name="QaValue">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textColor">@color/pro_text</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+
+    <style name="QaSlider">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginHorizontal">2dp</item>
+        <item name="android:max">1000</item>
+        <item name="android:paddingHorizontal">4dp</item>
+        <item name="android:progressDrawable">@drawable/bg_slider_track</item>
+        <item name="android:thumb">@drawable/bg_slider_thumb</item>
+        <item name="android:splitTrack">false</item>
+    </style>
+
+    <!-- Minus/plus persis Lens biasa PanelStepButton. -->
+    <style name="QaStepButton" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:layout_width">32dp</item>
+        <item name="android:layout_height">34dp</item>
+        <item name="android:minWidth">32dp</item>
+        <item name="android:minHeight">34dp</item>
+        <item name="android:background">@drawable/bg_chip</item>
+        <item name="android:paddingHorizontal">0dp</item>
+        <item name="android:textColor">@color/pro_text</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="QaToggle" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:layout_width">54dp</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:layout_marginStart">6dp</item>
+        <item name="android:minWidth">54dp</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:background">@drawable/bg_qa_toggle</item>
+        <item name="android:paddingHorizontal">2dp</item>
+        <item name="android:textColor">@color/pro_toggle_text</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <!-- Plain text action in the black panel (Reset, Presets). -->
+    <style name="QaTextButton" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:background">@drawable/bg_pro_pressed</item>
+        <item name="android:paddingHorizontal">10dp</item>
+        <item name="android:textColor">@color/pro_text</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <!-- Bottom black panel: outlined dropdown field and tabs.
+         Selected tab background is set in MainActivity. -->
+    <style name="ProDropdownField" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">54dp</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:minHeight">54dp</item>
+        <item name="android:background">@drawable/bg_dropdown_field</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:textColor">@color/pro_text</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="ProTabButton" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">52dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:background">@drawable/bg_pro_pressed</item>
+        <item name="android:paddingHorizontal">2dp</item>
+        <item name="android:textColor">@color/pro_text</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <!-- Side readout value over its caption, right aligned. -->
+    <style name="ProReadout">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">end</item>
+        <item name="android:textColor">@color/pro_text</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+
+    <!-- Dock chips, same clean language as Aether Lens. -->
+    <style name="TopDockChip" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:background">@drawable/bg_chip</item>
+        <item name="android:paddingHorizontal">2dp</item>
+        <item name="android:textColor">@color/pro_text</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+    <style name="BottomDockChip" parent="TopDockChip">
+        <item name="android:layout_height">40dp</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+    <style name="TopDockIcon">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minWidth">44dp</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:background">@drawable/bg_chip</item>
+        <item name="android:padding">10dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+</resources>

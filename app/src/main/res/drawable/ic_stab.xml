@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stabilizer: lens element, IS vibration arcs. Original camera-style glyph, drawn for Aether Lens Pro. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M12,7 a5,5 0 1,0 0.001,0"
+        android:strokeColor="#FFFFFF" android:strokeWidth="1.9"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+    <path android:pathData="M12,10.4 a1.6,1.6 0 1,0 0.001,0"
+        android:strokeColor="#FFFFFF" android:strokeWidth="1.9"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:fillColor="#FFFFFF" />
+    <path android:pathData="M4.6,8.2 A6.4,6.4 0 0,0 4.6,15.8 M19.4,8.2 A6.4,6.4 0 0,1 19.4,15.8"
+        android:strokeColor="#FFFFFF" android:strokeWidth="1.9"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+    <path android:pathData="M2.2,6.2 A9.4,9.4 0 0,0 2.2,17.8 M21.8,6.2 A9.4,9.4 0 0,1 21.8,17.8"
+        android:strokeColor="#FFFFFF" android:strokeWidth="1.9"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+</vector>

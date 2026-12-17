@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Red record circle, white ring. MainActivity redraws the
+     same shape for the recording state. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="@color/pro_record" />
+    <stroke android:width="3dp" android:color="#FFFFFF" />
+</shape>

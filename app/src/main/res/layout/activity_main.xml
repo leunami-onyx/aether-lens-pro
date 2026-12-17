@@ -1,0 +1,356 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aether Lens Pro: one LOG mode, clean preview.
+     Dock language follows Aether Lens: slim black top dock
+     with the Aether logo, segmented mode bar over a
+     three-column record row (gallery thumbnail left of
+     record, zoom toggle right of record). Every function
+     has exactly one control: monitor tools in MONITOR,
+     ratio/stabilizer/tap focus/torch/refresh in the top
+     dock (TAP FOCUS right of STAB), log preset
+     choices and bitrate in PRESET, ISO/shutter/EV
+     sliders in ADJUST, the focus slider and LOCK in their
+     own FOCUS panel right of ADJUST, and white balance in
+     its own WB panel. Bottom dock order: resolution, FPS,
+     PRESET, ADJUST, FOCUS, WB. The
+     camera-settings readout is one row fixed vertically
+     at the right edge in portrait and landscape. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mainLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/aether_black"
+    android:clipChildren="false"
+    android:clipToPadding="false">
+
+    <TextureView android:id="@+id/preview" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_gravity="center" />
+    <com.leunami.aetherlens.RecordFrameOverlayView android:id="@+id/recordFrameOverlay" android:layout_width="match_parent" android:layout_height="match_parent" />
+    <!-- 3x3 grid, always on, preview overlay only: never
+         connected to the recording surface, never recorded. -->
+    <com.leunami.aetherlens.GridOverlayView android:id="@+id/gridOverlay" android:layout_width="match_parent" android:layout_height="match_parent" />
+    <com.leunami.aetherlens.MonitorOverlayView android:id="@+id/monitorOverlay" android:layout_width="match_parent" android:layout_height="match_parent" />
+    <View android:id="@+id/focusFrame" android:layout_width="76dp" android:layout_height="76dp" android:layout_gravity="center" android:background="@drawable/bg_focus_frame" android:visibility="gone" />
+
+    <!-- Histogram only when its single MONITOR toggle is on. -->
+    <FrameLayout android:id="@+id/histogramBox" android:layout_width="154dp" android:layout_height="88dp" android:layout_gravity="top|start" android:layout_marginStart="8dp" android:layout_marginTop="64dp" android:elevation="5dp" android:visibility="gone">
+        <com.leunami.aetherlens.HistogramView android:id="@+id/histogramView" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginTop="18dp" android:layout_marginBottom="16dp" />
+        <TextView android:id="@+id/txtHistClipL" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|start" android:paddingStart="4dp" android:text="0.0%" android:textColor="@color/pro_text" android:shadowColor="#CC000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4" android:textSize="15sp" />
+        <TextView android:id="@+id/txtHistClipR" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:paddingEnd="4dp" android:text="0.0%" android:textColor="@color/pro_text" android:shadowColor="#CC000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4" android:textSize="15sp" />
+        <TextView android:id="@+id/txtHistLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="Sony S-Log3" android:textColor="@color/pro_text_dim" android:textSize="10sp" />
+        <TextView android:id="@+id/txtHistScale" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:gravity="center" android:text="1      10      100      1K" android:textColor="@color/pro_text_dim" android:textSize="9sp" />
+    </FrameLayout>
+
+    <!-- Camera-settings readout: one row, no box, fixed
+         vertically at the right edge in portrait and
+         landscape alike, never hidden in portrait. Gone
+         only until first placement in
+         fitCameraSettingsRotation.
+         Anchored top|start with zero margins so its laid-out
+         position is deterministic; fitCameraSettingsRotation
+         places it by translation against the right edge and
+         the bottom dock, never against panel-dependent
+         bounds, so it does not shift or vanish when panels
+         open. Width is set from the measured text so the
+         row is never clipped. -->
+    <TextView
+        android:id="@+id/txtCameraSettings"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:elevation="9dp"
+        android:gravity="center"
+        android:maxLines="1"
+        android:shadowColor="#CC000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="4"
+        android:singleLine="true"
+        android:text="LOG"
+        android:textColor="@color/pro_text"
+        android:textSize="11sp"
+        android:visibility="gone" />
+
+    <!-- Top dock, same order language as Aether Lens. -->
+    <LinearLayout
+        android:id="@+id/topDock"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:background="#E6000000"
+        android:elevation="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="4dp">
+        <ImageButton android:id="@+id/btnAbout" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:minWidth="44dp" android:minHeight="44dp" android:background="@drawable/bg_chip" android:contentDescription="About" android:padding="5dp" android:scaleType="fitCenter" android:src="@drawable/ic_launcher_foreground" android:stateListAnimator="@null" />
+        <ImageButton android:id="@+id/btnRefreshCamera" style="@style/TopDockIcon" android:contentDescription="Refresh camera" android:src="@drawable/ic_refresh" />
+        <ImageButton android:id="@+id/btnMonitor" style="@style/TopDockIcon" android:contentDescription="Monitor tools" android:src="@drawable/ic_eye" />
+        <ImageButton android:id="@+id/btnRatio" style="@style/TopDockIcon" android:contentDescription="Recording aspect ratio" android:src="@drawable/ic_ratio" />
+        <ImageButton android:id="@+id/btnEis" style="@style/TopDockIcon" android:contentDescription="Stabilizer" android:src="@drawable/ic_stab" />
+        <ImageButton android:id="@+id/btnTapFocus" style="@style/TopDockIcon" android:contentDescription="Tap to focus mode" android:src="@drawable/ic_tap_focus" />
+        <ImageButton android:id="@+id/btnTorch" style="@style/TopDockIcon" android:contentDescription="Flash torch video" android:src="@drawable/ic_torch" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/monitorMenu"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginTop="64dp"
+        android:background="@drawable/bg_list_panel"
+        android:clipToOutline="true"
+        android:elevation="8dp"
+        android:orientation="vertical"
+        android:paddingBottom="8dp"
+        android:visibility="gone">
+        <TextView style="@style/ProListHeader" android:text="MONITOR · PREVIEW ONLY" />
+        <Button android:id="@+id/btnMonHistogram" style="@style/ProListRow" android:text="Histogram" />
+        <Button android:id="@+id/btnMonZebra" style="@style/ProListRow" android:text="Zebra" />
+        <Button android:id="@+id/btnMonPeaking" style="@style/ProListRow" android:text="Focus Peaking" />
+        <Button android:id="@+id/btnMonFalseColor" style="@style/ProListRow" android:text="False Color" />
+        <Button android:id="@+id/btnMonClearTap" style="@style/ProListRow" android:text="Clear Tap Point" />
+        <TextView android:id="@+id/monitorInfo" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="18dp" android:paddingTop="8dp" android:text="Audio, timer, and storage are shown while recording" android:textColor="@color/pro_text_dim" android:textSize="11sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/stabMenu"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginTop="64dp"
+        android:background="@drawable/bg_list_panel"
+        android:clipToOutline="true"
+        android:elevation="8dp"
+        android:orientation="vertical"
+        android:paddingBottom="8dp"
+        android:visibility="gone">
+        <TextView style="@style/ProListHeader" android:text="Stabilization" />
+        <Button android:id="@+id/btnStabOff" style="@style/ProListRow" android:text="Off" />
+        <Button android:id="@+id/btnStabOisOnly" style="@style/ProListRow" android:text="OIS Only" />
+        <Button android:id="@+id/btnStabEisOnly" style="@style/ProListRow" android:text="Rust EIS" />
+        <Button android:id="@+id/btnStabEisOis" style="@style/ProListRow" android:text="OIS + Rust EIS" />
+        <LinearLayout android:id="@+id/rustEisStrengthRow" android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="18dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Rust EIS Strength" android:textColor="@color/pro_text" android:textSize="13sp" />
+            <SeekBar android:id="@+id/seekRustEisStrength" style="@style/QaSlider" android:max="100" />
+            <TextView android:id="@+id/valueRustEisStrength" android:layout_width="32dp" android:layout_height="wrap_content" android:gravity="end" android:text="50" android:textColor="@color/pro_text" android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/ratioMenu"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginTop="64dp"
+        android:background="@drawable/bg_list_panel"
+        android:clipToOutline="true"
+        android:elevation="8dp"
+        android:orientation="vertical"
+        android:paddingBottom="8dp"
+        android:visibility="gone">
+        <TextView style="@style/ProListHeader" android:text="Preview Ratio" />
+        <Button android:id="@+id/btnRatioFull" style="@style/ProListRow" android:text="Full" />
+        <Button android:id="@+id/btnRatio169" style="@style/ProListRow" android:text="16:9" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/bottomContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:clipChildren="false" android:clipToPadding="false" android:orientation="vertical">
+
+        <!-- ADJUST: ISO, shutter and EV only. Focus and WB
+             each have their own panel and chip. -->
+        <LinearLayout
+            android:id="@+id/adjustPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_qa_panel"
+            android:elevation="6dp"
+            android:orientation="vertical"
+            android:paddingHorizontal="14dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="10dp"
+            android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="44dp" android:gravity="center_vertical" android:orientation="horizontal">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ADJUST" android:textColor="@color/pro_text" android:textSize="15sp" android:textStyle="bold" />
+                <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+                <Button android:id="@+id/btnAdjustReset" style="@style/QaTextButton" android:text="Reset" />
+            </LinearLayout>
+            <LinearLayout style="@style/QaRow">
+                <LinearLayout style="@style/QaLabelStack">
+                    <TextView android:id="@+id/labelIso" style="@style/QaLabel" android:text="ISO" />
+                    <TextView android:id="@+id/valueIso" style="@style/QaValue" android:text="100" />
+                </LinearLayout>
+                <Button android:id="@+id/btnIsoMinus" style="@style/QaStepButton" android:contentDescription="Decrease ISO" android:text="−" />
+                <SeekBar android:id="@+id/seekIso" style="@style/QaSlider" />
+                <Button android:id="@+id/btnIsoPlus" style="@style/QaStepButton" android:contentDescription="Increase ISO" android:text="+" />
+                <Button android:id="@+id/btnIsoAuto" style="@style/QaToggle" android:text="AUTO" />
+                <Button android:id="@+id/btnIsoLock" style="@style/QaToggle" android:text="LOCK" />
+            </LinearLayout>
+            <LinearLayout style="@style/QaRow">
+                <LinearLayout style="@style/QaLabelStack">
+                    <TextView android:id="@+id/labelShutter" style="@style/QaLabel" android:text="SHUTTER" />
+                    <TextView android:id="@+id/valueShutter" style="@style/QaValue" android:text="1/50" />
+                </LinearLayout>
+                <Button android:id="@+id/btnShutterMinus" style="@style/QaStepButton" android:contentDescription="Decrease SHUTTER" android:text="−" />
+                <SeekBar android:id="@+id/seekShutter" style="@style/QaSlider" />
+                <Button android:id="@+id/btnShutterPlus" style="@style/QaStepButton" android:contentDescription="Increase SHUTTER" android:text="+" />
+                <Button android:id="@+id/btnShutterAuto" style="@style/QaToggle" android:text="AUTO" />
+                <Button android:id="@+id/btnShutterLock" style="@style/QaToggle" android:text="LOCK" />
+            </LinearLayout>
+            <LinearLayout style="@style/QaRow">
+                <LinearLayout style="@style/QaLabelStack">
+                    <TextView android:id="@+id/labelEv" style="@style/QaLabel" android:text="EV" />
+                    <TextView android:id="@+id/valueEv" style="@style/QaValue" android:text="0.0" />
+                </LinearLayout>
+                <Button android:id="@+id/btnEvMinus" style="@style/QaStepButton" android:contentDescription="Decrease EV" android:text="−" />
+                <SeekBar android:id="@+id/seekEv" style="@style/QaSlider" />
+                <Button android:id="@+id/btnEvPlus" style="@style/QaStepButton" android:contentDescription="Increase EV" android:text="+" />
+                <Button android:id="@+id/btnEvReset" style="@style/QaToggle" android:layout_width="64dp" android:minWidth="64dp" android:contentDescription="Reset EV to zero" android:text="RESET" />
+            </LinearLayout>
+            <TextView android:id="@+id/evInfo" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:lineSpacingMultiplier="1.15" android:textColor="@color/pro_text_dim" android:textSize="10sp" android:text="EV applies to auto exposure only. It has no effect with manual ISO/shutter. It is not an ND filter; clipped highlights cannot be recovered." />
+        </LinearLayout>
+
+
+        <!-- FOCUS: its own compact panel from the bottom
+             dock, right of ADJUST. One row only (label/value,
+             slider, LOCK), sitting just above the bottom dock:
+             fitBottomPanelRotation keeps a small 6dp gap above
+             the dock and locks rotation to the same upright
+             steps as the other bottom panels. The slider and
+             LOCK keep their original ids and request path. -->
+        <LinearLayout
+            android:id="@+id/focusPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_qa_panel"
+            android:elevation="6dp"
+            android:orientation="vertical"
+            android:paddingHorizontal="14dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="10dp"
+            android:visibility="gone">
+            <LinearLayout style="@style/QaRow">
+                <LinearLayout style="@style/QaLabelStack">
+                    <TextView android:id="@+id/labelFocus" style="@style/QaLabel" android:text="FOCUS" />
+                    <TextView android:id="@+id/valueFocus" style="@style/QaValue" android:text="AUTO" />
+                </LinearLayout>
+                <Button android:id="@+id/btnFocusMinus" style="@style/QaStepButton" android:contentDescription="Decrease FOCUS" android:text="−" />
+                <SeekBar android:id="@+id/seekFocus" style="@style/QaSlider" />
+                <Button android:id="@+id/btnFocusPlus" style="@style/QaStepButton" android:contentDescription="Increase FOCUS" android:text="+" />
+                <Button android:id="@+id/btnFocusLock" style="@style/QaToggle" android:contentDescription="Lock focus at the slider distance" android:text="LOCK" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- WB: its own panel from the bottom dock, right of
+             FOCUS. Kelvin slider, presets and LOCK live here
+             only, no longer inside ADJUST. -->
+        <LinearLayout
+            android:id="@+id/wbPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_qa_panel"
+            android:elevation="6dp"
+            android:orientation="vertical"
+            android:paddingHorizontal="14dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="10dp"
+            android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="44dp" android:gravity="center_vertical" android:orientation="horizontal">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="WB" android:textColor="@color/pro_text" android:textSize="15sp" android:textStyle="bold" />
+            </LinearLayout>
+            <LinearLayout style="@style/QaRow">
+                <LinearLayout style="@style/QaLabelStack">
+                    <TextView android:id="@+id/labelWb" style="@style/QaLabel" android:text="WB" />
+                    <TextView android:id="@+id/valueWb" style="@style/QaValue" android:text="AUTO" />
+                </LinearLayout>
+                <Button android:id="@+id/btnWbMinus" style="@style/QaStepButton" android:contentDescription="Decrease WB" android:text="−" />
+                <SeekBar android:id="@+id/seekWb" style="@style/QaSlider" />
+                <Button android:id="@+id/btnWbPlus" style="@style/QaStepButton" android:contentDescription="Increase WB" android:text="+" />
+                <Button android:id="@+id/btnWbPreset" style="@style/QaTextButton" android:contentDescription="White balance presets" android:text="Presets  ▾" />
+                <Button android:id="@+id/btnWbLock" style="@style/QaToggle" android:text="LOCK" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/wbMenu" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_list_panel" android:clipToOutline="true" android:orientation="vertical" android:visibility="gone">
+                <Button android:id="@+id/btnWbAuto" style="@style/ProListRow" android:text="Auto" />
+                <Button android:id="@+id/btnWbDaylight" style="@style/ProListRow" android:text="Daylight 5500K" />
+                <Button android:id="@+id/btnWbCloudy" style="@style/ProListRow" android:text="Cloudy 6500K" />
+                <Button android:id="@+id/btnWbShade" style="@style/ProListRow" android:text="Shade 7500K" />
+                <Button android:id="@+id/btnWbTungsten" style="@style/ProListRow" android:text="Tungsten 3200K" />
+                <Button android:id="@+id/btnWbFluorescent" style="@style/ProListRow" android:text="Fluorescent 4000K" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- PRESET: log choices (curve + native gamut),
+             never a codec; codec is always HEVC 10-bit.
+             Rows are built from LogPreset in MainActivity.
+             Bitrate stays in this menu, below the list. -->
+        <LinearLayout
+            android:id="@+id/logDepthSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="8dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_list_panel"
+            android:clipToOutline="true"
+            android:elevation="8dp"
+            android:orientation="vertical"
+            android:paddingBottom="8dp"
+            android:visibility="gone">
+            <TextView style="@style/ProListHeader" android:text="PRESET · LOG" />
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="336dp"
+                android:fillViewport="true">
+                <LinearLayout android:id="@+id/presetList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+            </ScrollView>
+            <Button android:id="@+id/btnBitrate" style="@style/ProListRow" android:contentDescription="Bitrate" android:text="Bitrate: 75 Mbps  ▾" />
+            <TextView android:id="@+id/logDepthNote" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="18dp" android:paddingTop="8dp" android:text="LOG" android:textColor="#D7E6F2" android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- Bottom dock like Aether Lens: segmented mode bar,
+             then gallery thumbnail left of record, record
+             centre, zoom toggle right of record. -->
+        <LinearLayout android:id="@+id/bottomDock" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#E6000000" android:elevation="6dp" android:gravity="center_horizontal" android:orientation="vertical" android:paddingHorizontal="14dp" android:paddingTop="8dp" android:paddingBottom="14dp">
+            <LinearLayout android:id="@+id/modeBar" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_segmented" android:clipToOutline="true" android:gravity="center_vertical" android:orientation="horizontal" android:padding="3dp">
+                <Button android:id="@+id/btnResolution" style="@style/BottomDockChip" android:layout_weight="1.15" android:contentDescription="Video resolution, tap to change" android:text="4K" />
+                <Button android:id="@+id/btnFps" style="@style/BottomDockChip" android:layout_weight="1.15" android:contentDescription="Frame rate, tap to change" android:text="30 FPS" />
+                <Button android:id="@+id/btnTabOutput" style="@style/BottomDockChip" android:layout_weight="1.1" android:contentDescription="Preset: log curve choice" android:text="PRESET" />
+                <Button android:id="@+id/btnAdjust" style="@style/BottomDockChip" android:layout_weight="1.25" android:contentDescription="Adjust: ISO, shutter, EV" android:text="ADJUST" />
+                <Button android:id="@+id/btnFocus" style="@style/BottomDockChip" android:layout_weight="1.1" android:contentDescription="Focus: manual focus slider and lock" android:text="FOCUS" />
+                <Button android:id="@+id/btnWb" style="@style/BottomDockChip" android:layout_weight="0.65" android:contentDescription="White balance: Kelvin slider, presets, lock" android:text="WB" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center_vertical" android:orientation="horizontal">
+                <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+                    <ImageView android:id="@+id/btnGallery" android:layout_width="44dp" android:layout_height="44dp" android:layout_gravity="end|center_vertical" android:layout_marginEnd="16dp" android:background="@drawable/bg_gallery_thumb" android:clipToOutline="true" android:contentDescription="Open gallery" android:scaleType="centerCrop" android:src="@drawable/ic_launcher_foreground" />
+                </FrameLayout>
+                <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+                    <Button android:id="@+id/btnRecord" android:layout_width="74dp" android:layout_height="74dp" android:layout_gravity="center" android:background="@drawable/bg_record_red" android:contentDescription="@string/record" android:minWidth="74dp" android:minHeight="74dp" android:stateListAnimator="@null" android:text="" />
+                </FrameLayout>
+                <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+                    <Button android:id="@+id/btnLens" style="@style/BottomDockChip" android:layout_width="56dp" android:layout_height="44dp" android:layout_gravity="start|center_vertical" android:layout_marginStart="16dp" android:contentDescription="Main lens, tap to cycle digital crop zoom" android:text="1X" />
+                </FrameLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Transient notice popup, full text wrap, never
+         truncated: no ellipsize, no maxLines. Vertical
+         strip fixed at the left edge, same length and
+         same 11sp text size as the settings readout on
+         the right, portrait and landscape alike (see
+         fitNoticeRotation). Anchored top|start like the
+         readout so placement is pure translation. -->
+    <TextView
+        android:id="@+id/noticeText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:background="@drawable/bg_notice"
+        android:elevation="9dp"
+        android:gravity="center"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="6dp"
+        android:textAlignment="center"
+        android:textColor="@color/pro_text"
+        android:textSize="11sp"
+        android:visibility="gone" />
+</FrameLayout>
