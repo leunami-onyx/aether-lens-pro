@@ -76,6 +76,10 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var lastRecordingUri: Uri? = null
     private var adjustPanelOpen = false
     private var outputPanelOpen = false
+    private var fpsMenuOpen = false
+    private var topDockBg: NotchDockDrawable? = null
+    private var modeBarBg: NotchDockDrawable? = null
+    private var resolutionMenuOpen = false
     /** Panel FOCUS sendiri dari dock bawah, kanan ADJUST. */
     private var focusPanelOpen = false
     /** Panel WB sendiri dari dock bawah, kanan FOCUS. */
@@ -132,6 +136,16 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         DebugLog.install(this)
         setContentView(R.layout.activity_main)
+        // Notch dock style: black bar, white raised circle
+        // at the active item; top dock flipped.
+        val density = resources.displayMetrics.density
+        topDockBg = NotchDockDrawable(density, flipped = true)
+        findViewById<LinearLayout>(R.id.topDock).background = topDockBg
+        modeBarBg = NotchDockDrawable(density, flipped = false)
+        findViewById<LinearLayout>(R.id.modeBar).background = modeBarBg
+        findViewById<LinearLayout>(R.id.modeBar).clipChildren = false
+        findViewById<LinearLayout>(R.id.bottomDock).clipChildren = false
+        findViewById<LinearLayout>(R.id.topDock).clipChildren = false
 
         val preview = findViewById<TextureView>(R.id.preview)
 
@@ -199,9 +213,6 @@ class MainActivity : AppCompatActivity() {
         // RAW mode exists in the UI, whatever an older build stored.
         settings.proCaptureMode = ProCaptureMode.DIRECT_LOG
         settings.logEnabled = true
-        // No LANDSCAPE control in the Pro UI; never carry that
-        // hidden state in from an older build.
-        settings.landscapeFocus = false
         val uiPrefs = getSharedPreferences("direct_log_ui", MODE_PRIVATE)
         if (!uiPrefs.getBoolean("v1_applied", false)) {
             // One-time Direct Log defaults for a first
@@ -428,7 +439,7 @@ class MainActivity : AppCompatActivity() {
             disable(findViewById(R.id.btnStabEisOnly))
         }
         if (!capabilities.anyManual) {
-            disable(findViewById(R.id.btnAdjust), "ADJUST")
+            disable(findViewById(R.id.btnAdjust))
         }
         // Kontrol fokus tidak pernah dimatikan di sini. Satu-satunya
         // keadaan yang menahan slider fokus adalah Lock aktif, diatur
@@ -526,37 +537,31 @@ class MainActivity : AppCompatActivity() {
                 recordBg(false)
         }
         val btnAdjust = findViewById<Button>(R.id.btnAdjust)
-        // ADJUST dot means ISO/shutter manual only; focus has
-        // its own chip now and no longer lights this one.
         val adjustActive = settings.manualEnabled
         val btnFocus = findViewById<Button>(R.id.btnFocus)
-        btnFocus.isSelected = focusPanelOpen
-        // Focus is always manual (no autofocus exists), so a
-        // permanent dot would say nothing; dot only for LOCK.
-        btnFocus.text = if (!focusPanelOpen &&
+        btnFocus.isSelected = focusPanelOpen ||
             settings.focusLocked
-        ) {
+        btnFocus.text = if (settings.focusLocked) {
             "FOCUS \u25cf"
         } else {
             "FOCUS"
         }
         val btnWb = findViewById<Button>(R.id.btnWb)
-        btnWb.text = if (!wbPanelOpen &&
-            (!settings.wbAuto || settings.wbLocked)
-        ) {
+        btnWb.isSelected = wbPanelOpen ||
+            !settings.wbAuto || settings.wbLocked
+        btnWb.text = if (!settings.wbAuto || settings.wbLocked) {
             "WB \u25cf"
         } else {
             "WB"
         }
-        btnAdjust.isSelected = adjustPanelOpen
-        if (capabilities.anyManual) {
-            btnAdjust.text =
-                if (!adjustPanelOpen && adjustActive) {
-                    "ADJUST \u25cf"
-                } else {
-                    "ADJUST"
-                }
+        btnAdjust.isSelected = adjustPanelOpen || adjustActive
+        btnAdjust.text = if (adjustActive) {
+            "ADJUST \u25cf"
+        } else {
+            "ADJUST"
         }
+        findViewById<Button>(R.id.btnTabOutput).isSelected =
+            outputPanelOpen
         val btnResolutionPanel = findViewById<Button>(R.id.btnResolution)
         btnResolutionPanel.isEnabled = true
         btnResolutionPanel.alpha = 1f
@@ -581,6 +586,8 @@ class MainActivity : AppCompatActivity() {
         val btnFocusLock = findViewById<Button>(R.id.btnFocusLock)
         btnFocusLock.isSelected = settings.focusLocked
         btnFocusLock.text = "LOCK"
+        findViewById<Button>(R.id.btnFocusLandscape).isSelected =
+            settings.landscapeFocus
         findViewById<Button>(R.id.btnIsoAuto).isSelected = settings.isoAuto
         findViewById<Button>(R.id.btnIsoAuto).text =
             if (engine.isoTapLocked()) "AUTO \u25cf" else "AUTO"
@@ -654,6 +661,7 @@ class MainActivity : AppCompatActivity() {
                 R.drawable.bg_focus_frame
             }
         )
+        syncNotchDocks()
         syncPanelReadouts()
     }
 
@@ -842,6 +850,95 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
+     * Notch dock state: active item gets the raised white
+     * circle/pill in the scooped notch, black icon/text.
+     * Top dock flipped (circle hangs below), bottom mode
+     * bar circle rises above. Colours black and white.
+     */
+    private fun syncNotchDocks() {
+        val density = resources.displayMetrics.density
+        fun whiteOval(): GradientDrawable = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Color.WHITE)
+        }
+        fun whitePill(): GradientDrawable = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 20f * density
+            setColor(Color.WHITE)
+        }
+        val topIds = listOf(
+            R.id.btnAbout, R.id.btnRefreshCamera, R.id.btnMonitor,
+            R.id.btnRatio, R.id.btnEis, R.id.btnTapFocus, R.id.btnTorch
+        )
+        val topActive = when {
+            monitorMenuOpen -> R.id.btnMonitor
+            ratioMenuOpen -> R.id.btnRatio
+            stabMenuOpen -> R.id.btnEis
+            // Tap focus and torch are plain toggles with no
+            // menu: no waterdrop style for them.
+            else -> -1
+        }
+        val topDock = findViewById<LinearLayout>(R.id.topDock)
+        topIds.forEach { id ->
+            val button = findViewById<ImageButton>(id)
+            if (id == topActive) {
+                button.background = whiteOval()
+                button.setColorFilter(Color.BLACK)
+                button.translationY = 14f * density
+            } else {
+                button.setBackgroundResource(R.drawable.bg_chip)
+                button.clearColorFilter()
+                button.translationY = 0f
+            }
+        }
+        topDock.post {
+            val active = if (topActive > 0) {
+                findViewById<ImageButton>(topActive)
+            } else null
+            topDockBg?.notchCenterX = if (active != null) {
+                active.left + active.width / 2f
+            } else -1f
+            topDockBg?.notchRadius = 34f * density
+        }
+        val bottomActive = when {
+            resolutionMenuOpen -> R.id.btnResolution
+            fpsMenuOpen -> R.id.btnFps
+            outputPanelOpen -> R.id.btnTabOutput
+            adjustPanelOpen -> R.id.btnAdjust
+            focusPanelOpen -> R.id.btnFocus
+            wbPanelOpen -> R.id.btnWb
+            else -> -1
+        }
+        val bottomIds = listOf(
+            R.id.btnResolution, R.id.btnFps, R.id.btnTabOutput,
+            R.id.btnAdjust, R.id.btnFocus, R.id.btnWb
+        )
+        val modeBar = findViewById<LinearLayout>(R.id.modeBar)
+        bottomIds.forEach { id ->
+            val button = findViewById<Button>(id)
+            if (id == bottomActive) {
+                button.background = whitePill()
+                button.setTextColor(Color.BLACK)
+                button.translationY = -14f * density
+            } else {
+                button.background =
+                    roundedBg(Color.TRANSPARENT, 8)
+                button.setTextColor(0xFFF5F0E8.toInt())
+                button.translationY = 0f
+            }
+        }
+        modeBar.post {
+            val active = if (bottomActive > 0) {
+                findViewById<Button>(bottomActive)
+            } else null
+            modeBarBg?.notchCenterX = if (active != null) {
+                active.left + active.width / 2f
+            } else -1f
+            modeBarBg?.notchRadius = 42f * density
+        }
+    }
+
+    /**
      * Bottom panels are mutually exclusive: PRESET, ADJUST,
      * FOCUS and WB share the space just above the bottom
      * dock, so opening one closes the other three. Closing
@@ -867,6 +964,16 @@ class MainActivity : AppCompatActivity() {
                 animate().cancel()
                 visibility = View.GONE
             }
+        }
+        if (keep != "fps" && fpsMenuOpen) {
+            fpsMenuOpen = false
+            findViewById<LinearLayout>(R.id.fpsMenu)
+                .visibility = View.GONE
+        }
+        if (keep != "resolution" && resolutionMenuOpen) {
+            resolutionMenuOpen = false
+            findViewById<LinearLayout>(R.id.resolutionMenu)
+                .visibility = View.GONE
         }
         if (keep != "wb" && wbPanelOpen) {
             wbPanelOpen = false
@@ -953,24 +1060,6 @@ class MainActivity : AppCompatActivity() {
                 "${settings.zoomRatio}X"
             }
         findViewById<Button>(R.id.btnLens).text = zoomText
-        // One selected pill at a time in the mode bar.
-        listOf(
-            R.id.btnAdjust to adjustPanelOpen,
-            R.id.btnTabOutput to outputPanelOpen,
-            R.id.btnFocus to focusPanelOpen,
-            R.id.btnWb to wbPanelOpen
-        ).forEach { (id, selected) ->
-            val button = findViewById<Button>(id)
-            button.background = roundedBg(
-                if (selected) 0xFFFFD60A.toInt()
-                else Color.TRANSPARENT,
-                8
-            )
-            button.setTextColor(
-                if (selected) Color.BLACK
-                else 0xFFF5F0E8.toInt()
-            )
-        }
         syncPanelReadouts()
     }
 
@@ -1077,6 +1166,9 @@ class MainActivity : AppCompatActivity() {
             findViewById<LinearLayout>(R.id.presetList)
         presetButtons = LogPreset.values().map { preset ->
             val row = Button(this, null, 0, R.style.ProListRow)
+            row.minHeight = (40 * resources.displayMetrics.density).toInt()
+            row.height = (40 * resources.displayMetrics.density).toInt()
+            row.textSize = 13f
             row.text = preset.rowLabel
             row.contentDescription =
                 "${preset.label} preset, " +
@@ -1185,18 +1277,38 @@ class MainActivity : AppCompatActivity() {
                 engine.refreshSettings()
             })
 
-        val btnResolution = findViewById<Button>(R.id.btnResolution)
-        btnResolution.setOnClickListener {
-            if (engine.isRecording) return@setOnClickListener toast("Stop recording before changing resolution")
-            resolutionIndex = (resolutionIndex + 1) % resolutions.size
-            settings.baseResolution = resolutions[resolutionIndex].first
-            applyAspectRatio(announce = false)
-            // Saves the new resolution (and relabels the
-            // chip from the encoder size just chosen);
-            // this handler used to rely on onPause alone.
-            refreshUiStates()
-            engine.stop(); engine.start()
+        // Resolution and FPS are menus now; the dock chips
+        // stay dynamic, always showing the selected value.
+        val resolutionMenu =
+            findViewById<LinearLayout>(R.id.resolutionMenu)
+        resolutions.forEachIndexed { index, (_, label) ->
+            val row = Button(this, null, 0, R.style.ProListRow)
+            row.text = label
+            row.setOnClickListener {
+                if (engine.isRecording) {
+                    toast("Stop recording before changing resolution")
+                    return@setOnClickListener
+                }
+                resolutionIndex = index
+                settings.baseResolution = resolutions[index].first
+                resolutionMenuOpen = false
+                resolutionMenu.visibility = View.GONE
+                applyAspectRatio(announce = false)
+                refreshUiStates()
+                engine.stop(); engine.start()
+            }
+            resolutionMenu.addView(row)
         }
+        findViewById<Button>(R.id.btnResolution)
+            .setOnClickListener {
+                resolutionMenuOpen = !resolutionMenuOpen
+                if (resolutionMenuOpen) {
+                    closeBottomPanelsExcept("resolution")
+                }
+                resolutionMenu.visibility =
+                    if (resolutionMenuOpen) View.VISIBLE else View.GONE
+                refreshUiStates()
+            }
 
         findViewById<ImageButton>(R.id.btnMonitor).setOnClickListener {
             monitorMenuOpen = !monitorMenuOpen
@@ -1216,18 +1328,33 @@ class MainActivity : AppCompatActivity() {
             }
             refreshUiStates()
         }
-        val btnFps = findViewById<Button>(R.id.btnFps)
-        btnFps.setOnClickListener {
-            if (engine.isRecording) {
-                toast("Stop recording before changing frame rate")
-                return@setOnClickListener
+        val fpsMenu = findViewById<LinearLayout>(R.id.fpsMenu)
+        fpsOptions.forEachIndexed { index, fps ->
+            val row = Button(this, null, 0, R.style.ProListRow)
+            row.text = "$fps FPS"
+            row.setOnClickListener {
+                if (engine.isRecording) {
+                    toast("Stop recording before changing frame rate")
+                    return@setOnClickListener
+                }
+                fpsIndex = index
+                settings.fps = fpsOptions[index]
+                lastShownActualFps = 0.0
+                fpsMenuOpen = false
+                fpsMenu.visibility = View.GONE
+                findViewById<Button>(R.id.btnFps).text =
+                    "${settings.fps} FPS"
+                refreshUiStates()
+                engine.refreshSettings()
             }
-            fpsIndex = (fpsIndex + 1) % fpsOptions.size
-            settings.fps = fpsOptions[fpsIndex]
-            lastShownActualFps = 0.0
-            btnFps.text = "${settings.fps} FPS"
+            fpsMenu.addView(row)
+        }
+        findViewById<Button>(R.id.btnFps).setOnClickListener {
+            fpsMenuOpen = !fpsMenuOpen
+            if (fpsMenuOpen) closeBottomPanelsExcept("fps")
+            fpsMenu.visibility =
+                if (fpsMenuOpen) View.VISIBLE else View.GONE
             refreshUiStates()
-            engine.refreshSettings()
         }
 
         // Zoom lives on the dock chip only, no zoom pill.
@@ -1345,6 +1472,31 @@ class MainActivity : AppCompatActivity() {
             refreshUiStates()
             engine.refreshSettings()
         }
+
+        // LANDSCAPE seperti Lens biasa: fokus pemandangan di
+        // tak hingga, AF OFF, lepas hanya bila dimatikan,
+        // di-tap, atau slider manual digeser.
+        findViewById<Button>(R.id.btnFocusLandscape)
+            .setOnClickListener {
+                if (settings.landscapeFocus) {
+                    settings.landscapeFocus = false
+                    settings.focusControl = FocusControl.MANUAL
+                    findViewById<TextView>(R.id.valueFocus).text =
+                        "%.2f".format(settings.focusDiopters)
+                    toast("Landscape focus off, manual retained")
+                } else {
+                    settings.landscapeFocus = true
+                    settings.focusLocked = false
+                    settings.focusControl = FocusControl.MANUAL
+                    selectManualFocus()
+                    findViewById<TextView>(R.id.valueFocus).text =
+                        "\u221e"
+                    toast("Landscape focus at infinity")
+                }
+                LensSettingsStore.save(this, settings)
+                refreshUiStates()
+                engine.refreshSettings()
+            }
 
         // Klik WB membuka menu preset, klik lagi menutupnya.
         findViewById<Button>(R.id.btnWbPreset).setOnClickListener {
@@ -1552,9 +1704,6 @@ class MainActivity : AppCompatActivity() {
             // refreshUiStates, EV used to be the exception.
             LensSettingsStore.save(this, settings)
             syncEvUi(updateSlider = false)
-            if (!settings.isoAuto && !settings.shutterAuto) {
-                toast("EV saved, but inactive with manual ISO and shutter")
-            }
             engine.refreshSettings()
         }
     }
@@ -1576,9 +1725,9 @@ class MainActivity : AppCompatActivity() {
             !supported ->
                 "The HAL does not expose EV compensation. EV is unavailable on this device."
             !settings.isoAuto && !settings.shutterAuto ->
-                "Manual ISO and shutter: EV is inactive. It is not an ND filter; clipped highlights cannot be recovered."
+                "Manual ISO and shutter: EV offsets ISO gain (x2^EV), shutter untouched. It is not an ND filter; clipped highlights cannot be recovered."
             else ->
-                "EV works with Auto ISO or Auto shutter. Lower EV before highlights clip. It is not an ND filter; clipped highlights cannot be recovered."
+                "EV works in every mode. Fully manual: EV offsets ISO gain, shutter untouched. It is not an ND filter; clipped highlights cannot be recovered."
         }
         if (updateSlider && supported) {
             val minEv = capabilities.aeCompensationMin *
@@ -2114,8 +2263,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Minus/plus langkah halus 5 dari 1000, tahan untuk
-     * mengulang, persis Lens biasa. */
+    /** Minus/plus langkah 4 dari 1000, tahan untuk
+     * mengulang. Slider sendiri ikut sentuhan. */
     private fun wireStepButtons(
         minusId: Int, plusId: Int, seek: SeekBar, apply: (Int) -> Unit
     ) {
@@ -2152,8 +2301,8 @@ class MainActivity : AppCompatActivity() {
                 false
             }
         }
-        bind(minusId, -5)
-        bind(plusId, 5)
+        bind(minusId, -4)
+        bind(plusId, 4)
     }
 
     private fun wireSliders() {
@@ -2650,6 +2799,7 @@ findViewById<Button>(R.id.btnShutterAuto).setOnClickListener { shutterAutoOnly()
 
     private fun slider(onChange: (Int) -> Unit) = object : SeekBar.OnSeekBarChangeListener {
         override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+            // Slider ikut sentuhan apa adanya, tidak dibatasi.
             if (fromUser) onChange(progress)
         }
         override fun onStartTrackingTouch(seekBar: SeekBar?) {}
@@ -2795,7 +2945,7 @@ findViewById<Button>(R.id.btnShutterAuto).setOnClickListener { shutterAutoOnly()
             return
         }
         val textWidth = kotlin.math.ceil(
-            view.paint.measureText(view.text.toString())
+            view.paint.measureText(view.text.toString()).toDouble()
         ).toInt() + view.paddingLeft + view.paddingRight
         if (view.layoutParams.width != textWidth) {
             view.layoutParams = view.layoutParams.apply {
@@ -3090,31 +3240,50 @@ findViewById<Button>(R.id.btnShutterAuto).setOnClickListener { shutterAutoOnly()
 
     /**
      * Gallery shortcut like a stock camera: the thumbnail
-     * left of record opens the latest media item, or the
-     * system media picker when nothing is readable yet.
+     * left of record opens the browsable gallery so earlier
+     * files can be reached by swiping back, not only the
+     * latest item. Falls back to the system media picker
+     * when no gallery app handles the collection intent.
      * Placeholder is the Aether logo until a thumbnail loads.
      */
     private fun openGallery() {
-        val latest = queryLatestMedia() ?: lastRecordingUri?.let {
-            it to (try {
-                contentResolver.getType(it)
-            } catch (e: Exception) {
-                null
-            } ?: "video/*")
-        }
-        if (latest != null) {
-            val (uri, mime) = latest
-            lastRecordingUri = uri
-            try {
-                startActivity(
-                    Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(uri, mime)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
+        // Open a browsable gallery grid, never a player.
+        // ACTION_VIEW on the MediaStore *video* collection
+        // is treated as a playable item by some gallery /
+        // player apps ("Couldn't play this video"), so it
+        // is deliberately not used here. Try the system
+        // gallery category first, then image-collection
+        // directory intents that gallery apps render as a
+        // grid the user can scroll back through.
+        val attempts = listOf(
+            Intent(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_APP_GALLERY)
+            },
+            Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(
+                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                    "vnd.android.cursor.dir/image"
                 )
+            },
+            Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(
+                    android.net.Uri.parse("content://media/external/images/media"),
+                    "vnd.android.cursor.dir/image"
+                )
+            },
+            Intent(Intent.ACTION_PICK).apply {
+                setDataAndType(
+                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                    "image/*"
+                )
+            }
+        )
+        for (intent in attempts) {
+            try {
+                startActivity(intent)
                 return
             } catch (e: Exception) {
-                // Fall through to the media picker, not blank.
+                // Try the next gallery route, then picker.
             }
         }
         try {

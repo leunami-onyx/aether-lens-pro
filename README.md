@@ -10,10 +10,10 @@
 </p>
 
 <p align="center">
-  <strong>Version 1.3.17</strong> · Android 8.0+ · Camera2 · Kotlin + Rust · English interface
+  <strong>Version 1.3.26</strong> · Android 8.0+ · Camera2 · Kotlin + Rust · English interface
 </p>
 
-[Download v1.3.17](https://github.com/leunami-onyx/aether-lens-pro/releases/tag/v1.3.17) · [Changelog](CHANGELOG.md) · [Feature parity](docs/FEATURE_PARITY.md) · [License](LICENSE)
+[Download v1.3.26](https://github.com/leunami-onyx/aether-lens-pro/releases/tag/v1.3.26) · [Changelog](CHANGELOG.md) · [Feature parity](docs/FEATURE_PARITY.md) · [License](LICENSE)
 
 ## What this build is
 
@@ -44,8 +44,10 @@ Video mode, and no RAW video mode in this build.
   fallback file is never labelled 10-bit.
 - **Preset selection is exact and persistent:** the
   chosen log records with its published curve/gamut
-  definition (docs/LOG_AUDIT.md); only S-Log is
-  device-proven so far. A stored ProRes/H264/8-bit
+  definition (docs/LOG_AUDIT.md); S-Log, Apple Log and Apple Log 2 are
+  device-proven recording so far; the other eight
+  presets are implemented from published definitions
+  and not yet device-proven. A stored ProRes/H264/8-bit
   choice from an older build migrates to HEVC 10-bit
   S-Log. Bitrate stays in the PRESET menu.
 - **Idle preview follows the selected log curve** via
@@ -82,15 +84,17 @@ Video mode, and no RAW video mode in this build.
 
 ## Device evidence so far
 
-A file recorded on the developer's device in the 1.3.x line
-verified as HEVC Main10, yuv420p10le, BT.2020, HLG, 1080p.
-Its measured bitrate was about 1.8 Mbps, far below the
-requested bitrate, so requested bitrate must not be read as
-achieved file bitrate. 1.3.3 stopped clamping the request to
-the first (possibly software) encoder's bitrate range, but
-the achieved bitrate and frame rate on device are still
-**not proven** until a new file is measured. Status remains
-TESTING, not VERIFIED; see docs/FEATURE_PARITY.md.
+S-Log, Apple Log and Apple Log 2 have recorded on the
+developer's device as HEVC Main10 10-bit log files. One
+raw Apple Log 2 file measured 3840x2160, about 70.8 Mbps,
+and about 58.3 fps average over a short 4K60 clip, so
+sustained full 60 fps is not claimed. The other eight log
+presets are not yet device-proven. The 1.3.25 container
+colour-tag change (log transfers tagged SDR video instead
+of being read by galleries as HLG HDR) and the 1.3.26
+browsable-gallery button are not yet device-proven.
+Status remains TESTING, not VERIFIED; see
+docs/FEATURE_PARITY.md.
 
 ## Limitations
 
@@ -103,9 +107,16 @@ TESTING, not VERIFIED; see docs/FEATURE_PARITY.md.
   is composed. Exact colour is not claimed. The
   container is tagged BT.2020, and the log gamut/curve
   must be reinterpreted in grading.
-- Status TESTING, not VERIFIED: 1.3.17 is ready to test
-  and not yet proven on device. No emulator screenshot
+- Status TESTING, not VERIFIED: 1.3.26 as a whole is
+  not yet proven on device. No emulator screenshot
   is claimed.
+- Known from the 1.3.26 audit: zoom and Rust EIS do not
+  take effect while recording through the Bayer pipeline
+  (crop is forced to full sensor) and the permanent
+  readout can still name the selected preset and LOG
+  HEVC 10-bit even when a fallback pipeline is running.
+  Auto exposure is not the strength of this app; manual
+  control is.
 - The Bayer pipeline needs a RAW_SENSOR stream with a Bayer
   CFA (RGGB/GRBG/GBRG/BGGR) and an HEVC Main10 encoder with
   P010 input. Without them only the labelled fallbacks run.

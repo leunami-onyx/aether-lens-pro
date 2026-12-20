@@ -236,13 +236,20 @@ class BayerLogRecorder(
                     MediaFormat.KEY_COLOR_STANDARD,
                     MediaFormat.COLOR_STANDARD_BT2020
                 )
+                // Log curves have no standard transfer code.
+                // LINEAR made the encoder/muxer write an HLG
+                // tag, so galleries read log files as HDR
+                // and ramped brightness on playback. SDR
+                // video transfer keeps BT.2020 primaries
+                // without claiming HDR; HLG/PQ presets keep
+                // their real tags.
                 setInteger(
                     MediaFormat.KEY_COLOR_TRANSFER,
                     if (transfer == LogTransferCurve.HLG)
                         MediaFormat.COLOR_TRANSFER_HLG
                     else if (transfer == LogTransferCurve.PQ)
                         MediaFormat.COLOR_TRANSFER_ST2084
-                    else MediaFormat.COLOR_TRANSFER_LINEAR
+                    else MediaFormat.COLOR_TRANSFER_SDR_VIDEO
                 )
                 setInteger(
                     MediaFormat.KEY_COLOR_RANGE,

@@ -10,7 +10,7 @@
     <color name="pro_list_selected">#33FFFFFF</color>
     <color name="pro_list_pressed">#26FFFFFF</color>
     <color name="pro_tab_selected">#FFFFFF</color>
-    <color name="pro_amber">#FFD60A</color>
+    <color name="pro_amber">#FFFFFF</color>
     <color name="pro_text">#F5F0E8</color>
     <color name="pro_text_dim">#B3F5F0E8</color>
     <color name="pro_text_faint">#80F5F0E8</color>

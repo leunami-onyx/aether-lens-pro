@@ -185,15 +185,14 @@ class AboutActivity : AppCompatActivity() {
                     " OIS=" + caps?.oisPresent +
                     " lastCropSize=" +
                     (CameraEngine.lastCropSizeText ?: "none yet") +
-                    " zoomRatio=1.0" +
-                    " native=" + RustCore.nativeLoaded +
+                    " zoomRatio=1.0 native=" + RustCore.nativeLoaded +
                     " focusVerdictNative=" +
                     RustCore.lastFocusVerdictNative +
                     " eisNative=" + RustCore.eisNative +
-                    " (native EIS entry executed)" +
-                    " eisNativeCalls=" + RustCore.eisNativeCalls +
-                    " (gyro corrections)" +
-                    " stabilizer=" + diagSettings.stabilizerMode +
+                    " (native EIS entry executed) eisNativeCalls=" +
+                    RustCore.eisNativeCalls +
+                    " (gyro corrections) stabilizer=" +
+                    diagSettings.stabilizerMode +
                     " dngRaw=" + caps?.dngRawSupported +
                     " rawSize=" + caps?.largestRawSize +
                     " nativeError=" + RustCore.nativeError

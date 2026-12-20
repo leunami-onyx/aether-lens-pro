@@ -1237,6 +1237,17 @@ class CameraEngine(
             }
             else -> settings.iso
         }
+        // EV saat dua-duanya manual/lock: AE mati, jadi EV
+        // jadi offset gain ISO (x2^EV), shutter tidak
+        // disentuh. Jalur Auto tidak masuk sini, EV di sana
+        // sudah menggeser target metering / kompensasi AE,
+        // jadi tidak dobel.
+        if (!settings.isoAuto && !settings.shutterAuto) {
+            return EvMath.effectiveIso(
+                iso, settings.exposureCompensationEv,
+                capabilities.isoMin, capabilities.isoMax
+            )
+        }
         return iso.coerceIn(capabilities.isoMin, capabilities.isoMax)
     }
 

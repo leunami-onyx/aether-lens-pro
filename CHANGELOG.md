@@ -1,3 +1,126 @@
+## 1.3.26
+
+- Gallery button fix: 1.3.25 opened a video player
+  ("Couldn't play this video") because ACTION_VIEW on the
+  MediaStore video collection is treated as a playable
+  item. openGallery() now tries CATEGORY_APP_GALLERY,
+  then image-collection directory intents, then ACTION_PICK,
+  with the media picker as last fallback, opening a
+  browsable gallery grid instead of a player.
+- No other change: UI remains the 1.3.20 state, container
+  colour tag fix (COLOR_TRANSFER_SDR_VIDEO) retained,
+  codec/log pipeline untouched.
+
+## 1.3.25 (container tag + browsable gallery)
+
+- UI reverted to the shipped 1.3.20 state (1.3.24 was
+  an exact 1.3.20 repack): bottom dock PRESET/ADJUST/
+  FOCUS/WB text buttons with dot indicators, grey
+  selected background on top toggles, single-line
+  readout, PRESET menu 300dp, FPS/resolution menus
+  180dp, top menus full width under the dock, notch
+  raise/radius and icon sizes back to 1.3.20 values,
+  no dock glide animation, About text back to 1.3.20.
+  Layout/drawables verified against the 1.3.20 APK.
+- Container colour tag: log transfers now tagged SDR
+  video transfer instead of LINEAR (which the
+  encoder/muxer wrote as HLG), so galleries no longer
+  read log files as HDR and ramp brightness. BT.2020
+  standard and limited range kept; HLG/PQ presets keep
+  their real tags. TenBitRecorder HLG10 fallback is a
+  real HLG stream and keeps its HLG tag. Codec/log
+  pipeline otherwise untouched. Tag fix unproven
+  until a device recording is checked.
+- Gallery button opens the browsable gallery
+  (MediaStore collection) so earlier files can be
+  reached, not only the latest item; media picker
+  remains the fallback.
+  Status TESTING, not VERIFIED.
+
+## 1.3.23 (only PRESET content rotates)
+
+## 1.3.24 (back to 1.3.20 UI)
+- Exact 1.3.20 build repacked as versionCode 28 so it
+  installs over 1.3.23 without uninstall. Codec and log
+  untouched. Source UI still holds 1.3.21-1.3.23 changes;
+  revert source before the next feature build.
+
+  active raise reduced, notch radius matched with a
+  precise gap around the white circle.
+- Only PRESET inner content rotates in landscape;
+  its background bounds stay fixed. ADJUST, FPS,
+  resolution, FOCUS and WB stay upright, content
+  anchored near the bottom dock.
+  Status TESTING, not VERIFIED.
+
+## 1.3.22 (round active icon)
+- AUTO/LOCK/RESET active background is a smaller
+  capsule. About: concise highlights, manual rules,
+  short limitations, dash-list diagnostics.
+- Bottom menus full width, fixed half-viewfinder
+  height, attached to the dock, scrollable inside;
+  in landscape the menu rotates, size unchanged.
+- Stabilizer icon arcs inset so they no longer clip.
+- Active dock icon sits in a perfect white circle,
+  never a stretched oval. Text chips keep the capsule.
+  Status TESTING, not VERIFIED.
+
+## 1.3.21 (bold active icon, no background)
+- Right readout wraps to two lines. Notice popup no
+  longer shrinks away in Full ratio; it overlays the
+  preview edge at readout size.
+- Dock waterdrop animates smoothly: notch and raised
+  item glide 260ms decelerate, no snap.
+- Bottom dock PRESET/ADJUST/FOCUS/WB are icons now;
+  resolution and FPS keep dynamic text chips.
+- Active top-dock toggle is a bold icon only: no grey
+  background block stacking against the waterdrop
+  circle. Top menus smaller, aligned under the dock.
+  Status TESTING, not VERIFIED.
+
+## 1.3.20 (waterdrop dock background)
+- Top dock waterdrop only for menu-opening items
+  (monitor, ratio, stabilizer); tap focus and torch
+  toggles never activate it.
+- Bottom dock container transparent so the notch scoop
+  reveals the preview and the raised white pill reads
+  as a waterdrop, per device screenshot. Amber accent
+  replaced with white: black and white theme. EV info
+  text corrected. Status TESTING, not VERIFIED.
+
+## 1.3.19 (slider follows touch)
+- Slider drag follows the touch exactly again, no
+  1-step clamp. Minus/plus buttons still step 4.
+- PRESET menu smaller. WB panel header removed.
+- Ruler tick slider style from Imanuel's reference:
+  tick marks in a rounded track, tall needle thumb,
+  adapted to the black skin.
+- Notch dock style from Imanuel's reference: black
+  rounded bar, raised white circle in a scooped notch
+  at the active item, top dock flipped. Black and
+  white only.
+- FPS and resolution are menus listing the
+  HAL-supported options; dock chips stay dynamic,
+  always showing the selected value.
+  EV fully manual and LANDSCAPE focus from 1.3.18
+  unchanged. Status TESTING, not VERIFIED.
+
+## 1.3.18 (EV works fully manual)
+- EV now also works with manual/locked ISO and shutter:
+  AE is off there, so EV offsets ISO gain (effective
+  ISO = manual ISO x 2^EV, clamped to the sensor ISO
+  range) and shutter is untouched, keeping motion blur
+  as chosen. Auto paths unchanged: EV still shifts the
+  software metering target or HAL AE compensation, never
+  applied twice.
+- Sliders move 1 step per slide movement, focus
+  included; minus/plus buttons step 4.
+- LANDSCAPE focus button beside LOCK, like Aether
+  Lens: scenery focus held at infinity, AF OFF, until
+  switched off, tapped, or the manual slider moves.
+  S-Log pipeline untouched. Status TESTING, not
+  VERIFIED; device proof pending.
+
 ## 1.3.17 (readout always visible)
 - Camera-settings readout now stays on screen in
   portrait too: same vertical strip fixed at the right
