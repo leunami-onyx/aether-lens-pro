@@ -1,3 +1,54 @@
+## 1.3.29
+
+- Render stride fix: the encoder's KEY_STRIDE is in
+  bytes, but the 10-bit P010 pack treated it as samples,
+  doubling the frame size and breaking the layout when
+  the encoder reported a byte stride (e.g. 7680 for
+  width 3840). The stride is now converted to samples
+  for 10-bit; the 8-bit NV12 path is unchanged. Colour
+  constants, range, and Cb/Cr order untouched.
+- Render decoder fallback now resets the decoder before
+  the second configure after P010 configure fails.
+- Device-proven: zoom, Rust EIS, recording preview,
+  recorded file, and 10-bit and 8-bit render. UI
+  remains the 1.3.20 state.
+
+## 1.3.28
+
+- Render 10-bit neutral chroma constants corrected
+  (the first render build would have produced a
+  strong green cast); Preview LUT toggle during
+  recording and RENDER button overlap fixed.
+
+## 1.3.27 (zoom + Rust EIS in Bayer recording)
+
+- Zoom and Rust EIS now apply during Bayer Direct Log
+  recording. Root cause of the 1.3.26 audit finding: the
+  HAL request forced the full-sensor crop region and the
+  demosaic shader always mapped the output onto the whole
+  RAW frame, so zoom/EIS silently did nothing in the file.
+  The RAW readout stays full sensor (cropped RAW is
+  rejected by many HALs); the crop window now lives in
+  the Bayer GPU demosaic (BayerCropMath), read per frame,
+  so zoom animation and gyro correction apply to the
+  recorded file and the recording preview identically.
+  Zoom 1x with EIS off is the exact previous mapping.
+  S-Log/codec/log pipeline and the 1.3.20 UI untouched.
+- Preview LUT: the bundled normalization LUT for the
+  selected preset is applied to the recording preview
+  only (PRESET menu toggle, default on). The recorded
+  file stays clean LOG; the LUT is never baked in.
+- RENDER menu (bottom dock, its own screen, not
+  settings): pick a recorded LOG file, choose the
+  preset it was recorded with, apply the bundled
+  normalization LUT, and write a Rec.709 file to
+  Movies/Aether. Default output HEVC Main10 10-bit
+  Rec.709; 8-bit H.264 Rec.709 is the upload-ready
+  option. Audio is copied through; the LOG source is
+  never modified. Normalization LUTs are now bundled
+  for preview/render; the separate .cube pack remains.
+  Device proof followed in 1.3.29.
+
 ## 1.3.26
 
 - Gallery button fix: 1.3.25 opened a video player

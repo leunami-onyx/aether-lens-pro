@@ -509,6 +509,9 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<Button>(R.id.btnBitrate).text =
             "Bitrate: " + bitrateBarLabel() + "  \u25be"
+        findViewById<Button>(R.id.btnPreviewLut).text =
+            "Preview LUT: " +
+                if (settings.previewLut) "On" else "Off"
         findViewById<TextView>(R.id.logDepthNote).text =
             if (capabilities.dngRawSupported) {
                 "${settings.logPreset.label} preset: " +
@@ -1160,6 +1163,33 @@ class MainActivity : AppCompatActivity() {
             }
         findViewById<Button>(R.id.btnBitrate)
             .setOnClickListener { showBitrateDropdown(it) }
+        findViewById<Button>(R.id.btnPreviewLut)
+            .setOnClickListener {
+                if (engine.isRecording) {
+                    toast(
+                        "Stop recording before changing " +
+                            "Preview LUT"
+                    )
+                    return@setOnClickListener
+                }
+                settings.previewLut = !settings.previewLut
+                toast(
+                    if (settings.previewLut)
+                        "Preview LUT on, file stays clean LOG"
+                    else "Preview LUT off"
+                )
+                refreshUiStates()
+            }
+        findViewById<Button>(R.id.btnRender)
+            .setOnClickListener {
+                if (engine.isRecording) {
+                    toast("Stop recording before rendering")
+                    return@setOnClickListener
+                }
+                startActivity(
+                    Intent(this, RenderActivity::class.java)
+                )
+            }
         // PRESET log rows from LogPreset, one row per
         // log; bitrate row below them stays in layout.
         val presetList =

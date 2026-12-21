@@ -119,6 +119,11 @@ class BayerGpuProcessor(
     private var locApplyLog = -1
     private var locTransferCurve = -1
     private var locFlipY = -1
+    private var locCropRect = -1
+    private var locApplyLut = -1
+    private var locLutSize = -1
+    private var lutTexture = 0
+    private var lutSize = 0
 
     private var outputBuffer: ByteBuffer? = null
     private var floatReadback: FloatBuffer? = null
@@ -202,7 +207,8 @@ class BayerGpuProcessor(
         gains: FloatArray,
         matrix: FloatArray,
         applyLog: Boolean = true,
-        transferCurve: LogTransferCurve = LogTransferCurve.SLOG3
+        transferCurve: LogTransferCurve = LogTransferCurve.SLOG3,
+        crop: BayerCropMath.Rect? = null
     ): ByteBuffer? {
         if (!checkReady("process")) return null
         return try {
@@ -220,7 +226,8 @@ class BayerGpuProcessor(
                 gains = gains,
                 matrix = matrix,
                 applyLog = applyLog,
-                transferCurve = transferCurve
+                transferCurve = transferCurve,
+                crop = crop
             )
             readback()
         } catch (e: Exception) {
@@ -255,7 +262,9 @@ class BayerGpuProcessor(
         matrix: FloatArray,
         applyLog: Boolean = true,
         flipY: Boolean = true,
-        transferCurve: LogTransferCurve = LogTransferCurve.SLOG3
+        transferCurve: LogTransferCurve = LogTransferCurve.SLOG3,
+        crop: BayerCropMath.Rect? = null,
+        applyPreviewLut: Boolean = false
     ): Boolean {
         if (!checkReady("renderToPreview")) return false
         return try {
@@ -278,7 +287,9 @@ class BayerGpuProcessor(
                 gains = gains,
                 matrix = matrix,
                 applyLog = applyLog,
-                transferCurve = transferCurve
+                transferCurve = transferCurve,
+                crop = crop,
+                applyLut = applyPreviewLut
             )
             check(EGL14.eglSwapBuffers(eglDisplay, windowSurface)) {
                 "eglSwapBuffers preview gagal, eglError=" +
@@ -290,6 +301,60 @@ class BayerGpuProcessor(
             true
         } catch (e: Exception) {
             onError("Bayer GPU renderToPreview gagal: ${e.message}")
+            false
+        }
+    }
+
+    /**
+     * Upload a normalization LUT for preview only. The
+     * recorded file path (process) never applies it.
+     * Call on the owner thread after create.
+     */
+    fun setPreviewLut(lut: LutCube.Lut?): Boolean {
+        if (!checkReady("setPreviewLut")) return false
+        if (lut == null) {
+            lutSize = 0
+            return false
+        }
+        return try {
+            ensurePbufferCurrent()
+            if (lutTexture == 0) {
+                val ids = IntArray(1)
+                GLES30.glGenTextures(1, ids, 0)
+                lutTexture = ids[0]
+            }
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE1)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_3D, lutTexture)
+            GLES30.glTexParameteri(
+                GLES30.GL_TEXTURE_3D,
+                GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR
+            )
+            GLES30.glTexParameteri(
+                GLES30.GL_TEXTURE_3D,
+                GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR
+            )
+            for (wrap in intArrayOf(
+                GLES30.GL_TEXTURE_WRAP_S,
+                GLES30.GL_TEXTURE_WRAP_T,
+                GLES30.GL_TEXTURE_WRAP_R
+            )) {
+                GLES30.glTexParameteri(
+                    GLES30.GL_TEXTURE_3D, wrap,
+                    GLES30.GL_CLAMP_TO_EDGE
+                )
+            }
+            val data = java.nio.FloatBuffer.wrap(lut.rgb)
+            GLES30.glTexImage3D(
+                GLES30.GL_TEXTURE_3D, 0, GLES30.GL_RGB16F,
+                lut.size, lut.size, lut.size, 0,
+                GLES30.GL_RGB, GLES30.GL_FLOAT, data
+            )
+            checkGlError("unggah LUT preview")
+            lutSize = lut.size
+            true
+        } catch (e: Exception) {
+            onError("Bayer GPU LUT preview gagal: ${e.message}")
+            lutSize = 0
             false
         }
     }
@@ -734,8 +799,12 @@ class BayerGpuProcessor(
         locApplyLog = location("uApplyLog")
         locTransferCurve = location("uTransferCurve")
         locFlipY = location("uFlipY")
+        locCropRect = location("uCropRect")
+        locApplyLut = location("uApplyLut")
+        locLutSize = location("uLutSize")
         GLES30.glUseProgram(program)
         GLES30.glUniform1i(location("uRaw"), 0)
+        GLES30.glUniform1i(location("uLut"), 1)
     }
 
     // ---------------------------------------------------------
@@ -821,7 +890,9 @@ class BayerGpuProcessor(
         gains: FloatArray,
         matrix: FloatArray,
         applyLog: Boolean,
-        transferCurve: LogTransferCurve
+        transferCurve: LogTransferCurve,
+        crop: BayerCropMath.Rect? = null,
+        applyLut: Boolean = false
     ) {
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, targetFbo)
         GLES30.glViewport(0, 0, width, height)
@@ -862,6 +933,36 @@ class BayerGpuProcessor(
         GLES30.glUniform1f(locApplyLog, if (applyLog) 1f else 0f)
         GLES30.glUniform1i(locTransferCurve, transferCurve.ordinal)
         GLES30.glUniform1f(locFlipY, if (flipY) 1f else 0f)
+        // Zoom/Rust EIS crop inside the full-sensor RAW
+        // texture; null means the whole frame, exactly the
+        // pre-1.3.27 mapping.
+        val c = crop ?: BayerCropMath.Rect(
+            0, 0, rawWidth, rawHeight
+        )
+        check(
+            c.left >= 0 && c.top >= 0 && c.width >= 2 &&
+                c.height >= 2 &&
+                c.left + c.width <= rawWidth &&
+                c.top + c.height <= rawHeight
+        ) { "crop Bayer di luar raw: $c raw=${rawWidth}x$rawHeight" }
+        GLES30.glUniform4i(
+            locCropRect, c.left, c.top, c.width, c.height
+        )
+        // Preview normalization LUT only; the file draw
+        // (process, applyLog=false) never sets this.
+        val useLut = applyLut && applyLog &&
+            lutTexture != 0 && lutSize >= 2
+        GLES30.glUniform1f(locApplyLut, if (useLut) 1f else 0f)
+        GLES30.glUniform1f(
+            locLutSize, if (lutSize >= 2) lutSize.toFloat() else 2f
+        )
+        if (useLut) {
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE1)
+            GLES30.glBindTexture(
+                GLES30.GL_TEXTURE_3D, lutTexture
+            )
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+        }
 
         GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
         checkGlError("draw demosaic")
@@ -938,6 +1039,11 @@ class BayerGpuProcessor(
                             1, intArrayOf(rawTexture), 0
                         )
                     }
+                    if (lutTexture != 0) {
+                        GLES30.glDeleteTextures(
+                            1, intArrayOf(lutTexture), 0
+                        )
+                    }
                     if (outputTexture != 0) {
                         GLES30.glDeleteTextures(
                             1, intArrayOf(outputTexture), 0
@@ -961,6 +1067,8 @@ class BayerGpuProcessor(
             program = 0
             vertexArray = 0
             rawTexture = 0
+            lutTexture = 0
+            lutSize = 0
             outputTexture = 0
             outputFbo = 0
             outputBuffer = null
@@ -1051,6 +1159,10 @@ uniform vec3 uMatrixRow1;
 uniform vec3 uMatrixRow2;
 uniform float uApplyLog;
 uniform int uTransferCurve;
+uniform ivec4 uCropRect;
+uniform sampler3D uLut;
+uniform float uApplyLut;
+uniform float uLutSize;
 in vec2 vUv;
 out vec4 fragColor;
 
@@ -1209,7 +1321,11 @@ vec3 transferCurve(vec3 x) {
 }
 
 void main() {
-    vec2 rawPos = vUv * vec2(uRawSize) - 0.5;
+    // Output maps onto the crop window (zoom / Rust EIS)
+    // inside the full RAW frame; CFA parity below uses the
+    // absolute sensor position, so it stays correct.
+    vec2 rawPos = vec2(uCropRect.xy)
+        + vUv * vec2(uCropRect.zw) - 0.5;
     ivec2 p = ivec2(floor(rawPos + 0.5));
     p = clamp(p, ivec2(0), uRawSize - 1);
     int channel = channelAt(p);
@@ -1249,6 +1365,13 @@ void main() {
     vec3 result = uApplyLog > 0.5
         ? transferCurve(corrected)
         : corrected;
+    if (uApplyLut > 0.5) {
+        // Preview-only normalization to Rec.709. The
+        // recorded file never takes this branch.
+        vec3 coord = (clamp(result, 0.0, 1.0)
+            * (uLutSize - 1.0) + 0.5) / uLutSize;
+        result = texture(uLut, coord).rgb;
+    }
     fragColor = vec4(result, 1.0);
 }
 """

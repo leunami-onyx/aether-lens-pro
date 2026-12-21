@@ -305,6 +305,7 @@
                 <LinearLayout android:id="@+id/presetList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
             </ScrollView>
             <Button android:id="@+id/btnBitrate" style="@style/ProListRow" android:contentDescription="Bitrate" android:text="Bitrate: 75 Mbps  ▾" />
+            <Button android:id="@+id/btnPreviewLut" style="@style/ProListRow" android:contentDescription="Preview LUT: normalization LUT on recording preview only, file stays clean LOG" android:text="Preview LUT: On" />
             <TextView android:id="@+id/logDepthNote" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="18dp" android:paddingTop="8dp" android:text="LOG" android:textColor="#D7E6F2" android:textSize="11sp" />
         </LinearLayout>
 
@@ -350,7 +351,8 @@
             </LinearLayout>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center_vertical" android:orientation="horizontal">
                 <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
-                    <ImageView android:id="@+id/btnGallery" android:layout_width="44dp" android:layout_height="44dp" android:layout_gravity="end|center_vertical" android:layout_marginEnd="16dp" android:background="@drawable/bg_gallery_thumb" android:clipToOutline="true" android:contentDescription="Open gallery" android:scaleType="centerCrop" android:src="@drawable/ic_launcher_foreground" />
+                    <Button android:id="@+id/btnRender" style="@style/BottomDockChip" android:layout_width="60dp" android:layout_height="44dp" android:layout_gravity="start|center_vertical" android:contentDescription="Render: apply normalization LUT to a recorded LOG file" android:text="RENDER" />
+                    <ImageView android:id="@+id/btnGallery" android:layout_width="44dp" android:layout_height="44dp" android:layout_gravity="end|center_vertical" android:layout_marginEnd="2dp" android:background="@drawable/bg_gallery_thumb" android:clipToOutline="true" android:contentDescription="Open gallery" android:scaleType="centerCrop" android:src="@drawable/ic_launcher_foreground" />
                 </FrameLayout>
                 <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
                     <Button android:id="@+id/btnRecord" android:layout_width="74dp" android:layout_height="74dp" android:layout_gravity="center" android:background="@drawable/bg_record_red" android:contentDescription="@string/record" android:minWidth="74dp" android:minHeight="74dp" android:stateListAnimator="@null" android:text="" />

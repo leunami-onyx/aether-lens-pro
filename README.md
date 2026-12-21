@@ -10,10 +10,10 @@
 </p>
 
 <p align="center">
-  <strong>Version 1.3.26</strong> · Android 8.0+ · Camera2 · Kotlin + Rust · English interface
+  <strong>Version 1.3.29</strong> · Android 8.0+ · Camera2 · Kotlin + Rust · English interface
 </p>
 
-[Download v1.3.26](https://github.com/leunami-onyx/aether-lens-pro/releases/tag/v1.3.26) · [Changelog](CHANGELOG.md) · [Feature parity](docs/FEATURE_PARITY.md) · [License](LICENSE)
+[Download v1.3.29](https://github.com/leunami-onyx/aether-lens-pro/releases/tag/v1.3.29) · [Changelog](CHANGELOG.md) · [Feature parity](docs/FEATURE_PARITY.md) · [License](LICENSE)
 
 ## What this build is
 
@@ -93,7 +93,12 @@ presets are not yet device-proven. The 1.3.25 container
 colour-tag change (log transfers tagged SDR video instead
 of being read by galleries as HLG HDR) and the 1.3.26
 browsable-gallery button are not yet device-proven.
-Status remains TESTING, not VERIFIED; see
+In 1.3.29, zoom and Rust EIS during Bayer recording,
+the recording-preview normalization LUT (preview only;
+the file stays clean LOG), and the RENDER menu
+(Rec.709 HEVC Main10 10-bit by default, 8-bit H.264
+for upload) are device-proven. Status for the rest
+remains TESTING, not VERIFIED; see
 docs/FEATURE_PARITY.md.
 
 ## Limitations
@@ -107,14 +112,21 @@ docs/FEATURE_PARITY.md.
   is composed. Exact colour is not claimed. The
   container is tagged BT.2020, and the log gamut/curve
   must be reinterpreted in grading.
-- Status TESTING, not VERIFIED: 1.3.26 as a whole is
-  not yet proven on device. No emulator screenshot
-  is claimed.
-- Known from the 1.3.26 audit: zoom and Rust EIS do not
-  take effect while recording through the Bayer pipeline
-  (crop is forced to full sensor) and the permanent
-  readout can still name the selected preset and LOG
-  HEVC 10-bit even when a fallback pipeline is running.
+- Status TESTING, not VERIFIED for features beyond
+  the device-proven scope above. No emulator
+  screenshot is claimed.
+- Since 1.3.27 zoom and Rust EIS apply during Bayer
+  recording as a crop window in the GPU demosaic (the
+  RAW readout stays full sensor); device-proven in
+  1.3.29.
+  The recording preview can show the bundled
+  normalization LUT (preview only, file stays clean
+  LOG), and the RENDER menu applies that LUT to a
+  recorded LOG file, writing Rec.709 HEVC Main10
+  10-bit by default or 8-bit H.264 for upload.
+  Known from the 1.3.26 audit: the permanent readout can
+  still name the selected preset and LOG HEVC 10-bit
+  even when a fallback pipeline is running.
   Auto exposure is not the strength of this app; manual
   control is.
 - The Bayer pipeline needs a RAW_SENSOR stream with a Bayer

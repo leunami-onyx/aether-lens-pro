@@ -187,6 +187,9 @@ data class LensSettings(
         picks a codec. logGamut/logTransferCurve are
         always synced from here. */
     var logPreset: LogPreset = LogPreset.S_LOG3,
+    /** Normalization LUT on the recording preview only;
+        the recorded file stays clean LOG. */
+    var previewLut: Boolean = true,
     var focusControl: FocusControl = FocusControl.MANUAL,
     /** Dioptri. 0 berarti fokus tak hingga. */
     var focusDiopters: Float = 0f,
@@ -433,6 +436,7 @@ object LensSettingsStore {
         "logGamut" to s.logGamut.name,
         "logTransferCurve" to s.logTransferCurve.name,
         "logPreset" to s.logPreset.name,
+        "previewLut" to s.previewLut,
         "focusControl" to s.focusControl.name,
         "focusDiopters" to s.focusDiopters,
         "focusLocked" to s.focusLocked,
@@ -549,6 +553,7 @@ object LensSettingsStore {
             s.logTransferCurve, s.logGamut
         ) ?: LogPreset.S_LOG3
         s.applyLogPreset(s.logPreset)
+        s.previewLut = bool("previewLut", s.previewLut)
         s.logColorSpace = LogColorSpace.AUTO
         s.logTransfer = LogTransfer.AUTO
         // Focus model has no Auto state. New storage is the enum;

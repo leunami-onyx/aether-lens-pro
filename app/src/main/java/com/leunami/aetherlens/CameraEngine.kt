@@ -246,7 +246,12 @@ class CameraEngine(
                     frozen = focusScanActive()
                 )
                 val now = System.currentTimeMillis()
-                if (changed && now - lastEisApplyMs >= 33L && !stopped) {
+                // During Bayer recording the GPU crop reads
+                // the correction per frame; rebuilding the
+                // HAL request would only churn the RAW
+                // session for nothing.
+                if (changed && !bayerRecording &&
+                    now - lastEisApplyMs >= 33L && !stopped) {
                     lastEisApplyMs = now
                     refreshSettings()
                 }
@@ -2515,10 +2520,12 @@ class CameraEngine(
                 // own GPU pipeline anyway.
                 applySettings(this, withLog && !bayerRecording && !rawRecording)
                 if (rawRecording || bayerRecording) {
-                    // RAW is the full sensor readout. The video
-                    // crop/zoom/EIS crop must not shrink it:
-                    // a cropped Bayer stream is rejected by
-                    // many HALs and would not be RAW anyway.
+                    // RAW stays the full sensor readout: a
+                    // cropped Bayer stream is rejected by
+                    // many HALs. Zoom and Rust EIS are not
+                    // lost, they are applied as a crop window
+                    // in the Bayer GPU demosaic (BayerCropMath)
+                    // for both file and preview.
                     capabilities.activeArraySize?.let { active ->
                         set(
                             CaptureRequest.SCALER_CROP_REGION,
@@ -4004,6 +4011,19 @@ class CameraEngine(
             preview,
             settings.logGamut,
             settings.logTransferCurve,
+            cropProvider = {
+                BayerCropMath.cropRect(
+                    sizePair.first, sizePair.second,
+                    currentZoom,
+                    settings.stabilizerMode.rustEisOn,
+                    settings.rustEisStrength,
+                    RustCore.eisCorrectionX,
+                    RustCore.eisCorrectionY
+                )
+            },
+            previewLut = if (settings.previewLut)
+                LutCube.load(context, settings.logPreset)
+            else null,
             freeStorageMb = {
                 freeStorageBytes() / (1024L * 1024L)
             },
@@ -4070,9 +4090,16 @@ class CameraEngine(
                         "HEVC 10-bit " +
                         "${settings.logGamut.label} " +
                         settings.logTransferCurve.label +
-                        if (settings.logTransferCurve.exact &&
+                        (if (settings.logTransferCurve.exact &&
                             settings.logGamut.exact) ""
-                        else " (approx curve/gamut)")
+                        else " (approx curve/gamut)") +
+                        " zoom=" + currentZoom + "x" +
+                        (if (settings.stabilizerMode.rustEisOn)
+                            " " + settings.stabilizerMode.label
+                        else "") +
+                        if (settings.previewLut)
+                            " LUT preview"
+                        else "")
                 }
                 override fun onConfigureFailed(
                     s: CameraCaptureSession

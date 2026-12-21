@@ -60,6 +60,14 @@ class BayerLogRecorder(
     private val previewSurface: Surface?,
     private val gamut: LogGamut,
     private val transfer: LogTransferCurve,
+    // Zoom / Rust EIS crop inside the full RAW frame,
+    // read per frame so zoom animation and gyro
+    // correction apply to the file and the preview.
+    private val cropProvider: () -> BayerCropMath.Rect =
+        { BayerCropMath.Rect(0, 0, rawSize.width, rawSize.height) },
+    // Normalization LUT for the recording preview only;
+    // the file stays clean LOG, never baked.
+    private val previewLut: LutCube.Lut? = null,
     private val freeStorageMb: () -> Long,
     private val onStatus: (String) -> Unit,
     private val onLog: (String) -> Unit,
@@ -86,6 +94,8 @@ class BayerLogRecorder(
     @Volatile private var lastTsNs = 0L
     @Volatile var outputProfileVerified = false
         private set
+    private var lastCropWidth = -1
+    private var lastCropHeight = -1
 
     private var videoCodec: MediaCodec? = null
     private var audioCodec: MediaCodec? = null
@@ -416,6 +426,14 @@ class BayerLogRecorder(
             running.set(false)
             return
         }
+        if (previewLut != null) {
+            val ok = gpu.setPreviewLut(previewLut)
+            onLog(
+                "Bayer preview LUT " +
+                    if (ok) "on (preview only, file clean LOG)"
+                    else "unavailable, preview stays LOG"
+            )
+        }
         val gamutMatrix = ColorPipeline.gamutMatrix(gamut)
         try {
             while (running.get() || queue.isNotEmpty()) {
@@ -482,12 +500,25 @@ class BayerLogRecorder(
         } ?: floatArrayOf(1f, 1f, 1f, 1f)
         val plane = image.planes[0]
         val buffer = plane.buffer
+        val crop = cropProvider()
+        if (crop.width != lastCropWidth ||
+            crop.height != lastCropHeight
+        ) {
+            lastCropWidth = crop.width
+            lastCropHeight = crop.height
+            onLog(
+                "Bayer crop ${crop.width}x${crop.height} " +
+                    "at ${crop.left},${crop.top} inside raw " +
+                    "${rawSize.width}x${rawSize.height}"
+            )
+        }
         // Linear fp16 out of the GPU; transfer curve applied
         // exactly in the P010 conversion below.
         val half = gpu.process(
             buffer, plane.rowStride, cfa,
             blackLevel, whiteLevel, gains, gamutMatrix,
-            applyLog = false
+            applyLog = false,
+            crop = crop
         ) ?: run {
             framesDropped.incrementAndGet()
             noteFrameError("GPU demosaic returned no frame")
@@ -498,7 +529,9 @@ class BayerLogRecorder(
                 surface, buffer, plane.rowStride, cfa,
                 blackLevel, whiteLevel, gains, gamutMatrix,
                 applyLog = true,
-                transferCurve = transfer
+                transferCurve = transfer,
+                crop = crop,
+                applyPreviewLut = previewLut != null
             )
         }
         if (firstTsNs == 0L) firstTsNs = ts
